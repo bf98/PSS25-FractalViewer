@@ -308,32 +308,6 @@ public final class JFXFractalAppGUI extends Application {
 		private long renderVersion;
 
     /**
-     * Entry point's class.
-     */
-    public static final class Main {
-        private Main() {
-            // the constructor will never be called directly.
-        }
-
-        /**
-         * Program's entry point.
-         *
-         * @param args ignored
-         */
-        public static void main(final String... args) {
-            launch(JFXFractalAppGUI.class, args);
-            /*
-            The following line raises: Error: class it.unibo.fractalviewer.JavaFXApp$Main
-            is not a subclass of javafx.application.Application
-            Because if you do not provide the Application subclass to launch() it will consider the enclosing class)
-            */
-            // JavaFXApp.launch(args);
-            // Whereas the following would do just fine:
-            // JavaFXApp.run(args)
-        }
-    }
-
-    /**
      * Esegue l'exportButton per esportare il canvas in un immagine formato PNG.
      * @param canvas Canvas contenente il frattale
      * @param textArea Messaggio stampato nella textArea a seconda dell'esito
