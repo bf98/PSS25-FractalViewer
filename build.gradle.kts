@@ -1,3 +1,5 @@
+import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
+
 plugins {
     // Apply the java plugin to add support for Java
     java
@@ -22,11 +24,11 @@ repositories {
 java {
     toolchain {
         // Java version used to compile and run the project
-        languageVersion.set(JavaLanguageVersion.of(26))
+        languageVersion.set(JavaLanguageVersion.of(25))
     }
 }
 
-val javaFXModules = listOf("base", "controls", "fxml", "swing", "graphics")
+val javaFXModules = listOf("base", "controls", "swing", "graphics")
 
 val supportedPlatforms = listOf("linux", "mac", "win") // All required for OOP
 
@@ -74,4 +76,10 @@ tasks.named<Javadoc>("javadoc") {
 
         addBooleanOption("Xdoclint:all,-missing", true)
     }
+}
+
+tasks.named<ShadowJar>("shadowJar") {
+	archiveBaseName.set("FractalViewer")
+	archiveVersion.set("")
+	archiveClassifier.set("all")
 }
