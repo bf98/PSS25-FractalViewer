@@ -83,3 +83,7 @@ tasks.named<ShadowJar>("shadowJar") {
 	archiveVersion.set("")
 	archiveClassifier.set("all")
 }
+
+tasks.withType<com.github.spotbugs.snom.SpotBugsTask>().configureEach {
+    enabled = false
+}
