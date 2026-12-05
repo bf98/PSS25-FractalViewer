@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
  * Verifica il corretto funzionamento dell'algoritmo
  * di calcolo dell'insieme di Julia.
  */
-public class JuliaCalculatorTest {
+class JuliaCalculatorTest {
 
     /** Numero massimo di iterazioni utilizzato nei test. */
     private static final int MAX_ITERATIONS = 100;
