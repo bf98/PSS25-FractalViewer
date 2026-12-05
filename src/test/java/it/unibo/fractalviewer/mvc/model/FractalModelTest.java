@@ -22,8 +22,8 @@ class FractalModelTest {
     private static final int TEST_HEIGHT = 600;
     private static final int LARGE_WIDTH = 1280;
     private static final int LARGE_HEIGHT = 960;
-    private static final int INVALID_WIDTH = 5000;
-    private static final int INVALID_HEIGHT = 5000;
+    private static final int INVALID_WIDTH = 20_000;
+    private static final int INVALID_HEIGHT = 20_000;
     private static final double INVALID_SCALE = 0.0;
     private static final double INVALID_NEGATIVE_SCALE = -1.0;
     private static final int INVALID_ZERO_ITERATIONS = 0;
