@@ -1,4 +1,5 @@
 package it.unibo.fractalviewer.mvc.view;
+
 import java.io.File;
 import java.io.IOException;
 
@@ -10,8 +11,17 @@ import java.util.function.Supplier;
 
 import javafx.concurrent.Task;
 
-import it.unibo.fractalviewer.mvc.model.*;
-import it.unibo.fractalviewer.mvc.controller.*;
+import it.unibo.fractalviewer.mvc.model.ColorPalette;
+import it.unibo.fractalviewer.mvc.model.GrayscalePalette;
+import it.unibo.fractalviewer.mvc.model.RainbowPalette;
+
+import it.unibo.fractalviewer.mvc.model.FractalModel;
+import it.unibo.fractalviewer.mvc.model.FractalRenderer;
+
+import it.unibo.fractalviewer.mvc.model.MandelbrotCalculator;
+import it.unibo.fractalviewer.mvc.model.JuliaCalculator;
+
+import it.unibo.fractalviewer.mvc.controller.FractalController;
 
 import javafx.application.Application;
 import javafx.collections.FXCollections;
@@ -41,445 +51,470 @@ import javafx.scene.input.MouseButton;
  * Implementa la GUI dell'applicazione FractalViewer utilizzando JavaFX.
  */
 public final class JFXFractalAppGUI extends Application {
-    /** Larghezza iniziale del canvas, in pixel. */
-    private static final int BASE_CANVAS_WIDTH = 640;
+  /** Larghezza iniziale del canvas, in pixel. */
+  private static final int BASE_CANVAS_WIDTH = 640;
 
-    /** Altezza iniziale del canvas, in pixel. */
-    private static final int BASE_CANVAS_HEIGHT = 480;
+  /** Altezza iniziale del canvas, in pixel. */
+  private static final int BASE_CANVAS_HEIGHT = 480;
 
-    /** Larghezza variabile del canvas, in pixel. */
-    private int canvasWidth = BASE_CANVAS_WIDTH;
-    
-    /** Altezza variabile del canvas, in pixel. */
-    private int canvasHeight = BASE_CANVAS_HEIGHT;
+  /** Larghezza iniziale della finestra, in pixel. */
+  private static final int WINDOW_WIDTH = 1100;
 
-    /** Larghezza iniziale della finestra, in pixel. */
-    private static final int WINDOW_WIDTH = 1100;
+  /** Altezza iniziale della finestra, in pixel. */
+  private static final int WINDOW_HEIGHT = 720;
 
-    /** Altezza iniziale della finestra, in pixel. */
-    private static final int WINDOW_HEIGHT = 720;
+  /** Larghezza massima del campo per la larghezza del canvas, in pixel. */
+  private static final int WIDTHFIELD_WIDTH = 190;
 
-    /** Larghezza massima del campo per la larghezza del canvas, in pixel. */
-    private static final int WIDTHFIELD_WIDTH = 190;
+  /** Larghezza massima del campo per l'altezza del canvas, in pixel. */
+  private static final int HEIGHTFIELD_WIDTH = 190;
 
-    /** Larghezza massima del campo per l'altezza del canvas, in pixel. */
-    private static final int HEIGHTFIELD_WIDTH = 190;
+  /** Fattore di zoom applicato a ogni movimento della rotellina del mouse. */
+  private static final double ZOOM_FACTOR = 1.2;
 
-		// Fattore di zoom applicato a ogni movimento
-		// della rotellina del mouse.
-		private static final double ZOOM_FACTOR = 1.2;
+  /** Larghezza predefinita dello Spinner delle iterazioni, in pixel. */
+  private static final double ITERATIONS_SPINNER_WIDTH = 120.0;
 
-		private double lastMouseX;
-		private double lastMouseY;
+  /** Separatore di riga per i messaggi. */
+  private static final String NEW_LINE = "\n";
 
-		private final Button exportButton = new Button("Esportare il frattale");
-		private final TextArea textArea = new TextArea();
+  /** Larghezza minima della finestra, in pixel. */
+  private static final double MIN_WINDOW_WIDTH = 700.0;
 
-    /**
-     * Configura e visualizza la finestra principale dell'applicazione.
-     * 
-     * @param primaryStage finestra principale dell'applicazione JavaFX.
-     */
-    @Override
-    public void start(final Stage primaryStage) {
-				// Inizializza i componenti per la gestione e rendering del frattale.
-				FractalModel model = new FractalModel();
-				model.setResolution(canvasWidth, canvasHeight);
-				FractalRenderer renderer = new FractalRenderer();
-				FractalController controller = new FractalController(model, renderer);
-        // Crea il layout generale della GUI.
-        BorderPane borderPane = new BorderPane();
-        // Crea il canvas con le dimensioni iniziali definite nelle costanti.
-        Canvas canvas = new Canvas(canvasWidth, canvasHeight);
-				configureNavigation(canvas, controller);
-        // Crea i pulsanti delle operazioni e l'area di testo per il log.
-        Button applyButton = new Button("Applicare la risoluzione");
-        textArea.setEditable(false);
-				// Crea spinner per numero di iterazioni massime.
-				Spinner<Integer> iterationsSpinner = new Spinner<>(100, 1000, controller.getMaxIterations(), 50);
-				iterationsSpinner.setEditable(true);
-				iterationsSpinner.setPrefWidth(120);
-        // Crea il pannello di scorrimento per il canvas.
-        ScrollPane sl = new ScrollPane();
-        Button resetNavigation = new Button("Resetta la navigazione del frattale alla posizione iniziale");
-        resetNavigation.setOnAction(e -> {
-					controller.resetNavigation();
-					renderAsync(canvas, controller);
-					textArea.appendText("Posizione iniziale del frattale ripristinata.\n");
-				});
-        // Crea i campi per il ridimensionamento del canvas.
-        TextField heightField = new TextField();
-        heightField.setPromptText("Inserisci l'altezza del canvas...");
-        heightField.setAlignment(Pos.CENTER);
-        TextField widthField = new TextField();
-        widthField.setPromptText("Inserisci la larghezza del canvas...");
-        widthField.setAlignment(Pos.CENTER);
-        applyButton.setOnAction(e -> {
-					try {
-						// Legge le dimensioni inserite dall'utente.
-						int width = Integer.parseInt(widthField.getText().trim());
-						int height = Integer.parseInt(heightField.getText().trim());
+  /** Altezza minima della finestra, in pixel. */
+  private static final double MIN_WINDOW_HEIGHT = 500.0;
 
-						// Aggiorna risoluzione e scala nel FractalModel attraverso il metodo 
-						// del FractalController.
-						controller.resizeVisualization(width, height);
-						
-						// Aggiorna le dimensioni effettive del canvas.
-						canvas.setWidth(width);
-						canvas.setHeight(height);
+  /** Larghezza variabile del canvas, in pixel. */
+  private int canvasWidth = BASE_CANVAS_WIDTH;
 
-						// Disegna il frattale con la nuova risoluzione.
-						renderAsync(canvas, controller);
+  /** Altezza variabile del canvas, in pixel. */
+  private int canvasHeight = BASE_CANVAS_HEIGHT;
 
-						textArea.appendText(
-								"Risoluzione aggiornata: " + width + "x" + height + "\n"
-						);
-					} catch (NumberFormatException ex) {
-						textArea.appendText(
-								"Inserire valori interi validi.\n"
-						);
-					} catch (IllegalArgumentException ex) {
-						textArea.appendText(
-								"Risoluzione non valida.\n"
-						);
-					}
-				});
-        // Crea le opzioni disponibili per il tipo di frattale e la palette.
-        ObservableList<String> fractals =FXCollections.observableArrayList
-        (
-            "Mandelbrot", "Julia"
-        );
-        ObservableList<ColorPalette> palettes =FXCollections.observableArrayList
-        (
-            new GrayscalePalette(),
-            new RainbowPalette()
-        );
-        // Crea le ComboBox per la selezione delle opzioni.
-        ComboBox<String> fractalType = new ComboBox<String>();
-        // Applichiamo la selezione del frattale all'interno della ComboBox.
-        fractalType.setItems(fractals);
-		fractalType.getSelectionModel().selectedItemProperty().addListener(
-			(observable, oldFractal, newFractal) -> {
-				if (newFractal != null) {
-					switch (newFractal) {
-						    case "Mandelbrot":
-						        controller.setCalculator(new MandelbrotCalculator());
-						        break;
-					        case "Julia":
-						        controller.setCalculator(new JuliaCalculator());
-						        break;
-						    default:
-						        return;
-					    }
-							renderAsync(canvas, controller);
-				    }
-			}
-		);
-        // Stampa il nome del frattale quando è selezionato mediante un ascoltatore.
-        fractalType.getSelectionModel().selectedItemProperty().addListener(
-            (observable, oldFractal, newFractal) -> {
-                if (newFractal != null)
-                {
-                    textArea.appendText(
-                        "Frattale selezionato " + newFractal + "\n"
-                    );
-                }
-            }
-        );
-        fractalType.getSelectionModel().selectFirst();
-        ComboBox<ColorPalette> paletteType = new ComboBox<ColorPalette>();
-        paletteType.setItems(palettes);
-        paletteType.setPromptText("Selezionare la palette");
-        // Mostra il nome della palette dall'elenco a tendina.
-        paletteType.setCellFactory(
-            list -> new javafx.scene.control.ListCell<>()
-            {
-                @Override 
-                protected void updateItem(ColorPalette palette, boolean empty)
-                {
-                    super.updateItem(palette, empty);
-                    setText(empty || palette == null ? null : palette.getName());
-                }
-            }
-        );
-        // Mostra il nome della palette anche quando è selezionata.
-        paletteType.setButtonCell(
-            new javafx.scene.control.ListCell<>() 
-            {
-                @Override 
-                protected void updateItem(ColorPalette palette, boolean empty)
-                {
-                    super.updateItem(palette, empty);
-                    setText(empty || palette == null ? null : palette.getName());
-                }
-            }
-        );
-        // Ogni volta che è selezionata una palette, viene chiamato il metodo per 
-        // ridisegnare il frattale.
-        paletteType.getSelectionModel().selectedItemProperty().addListener(
-            (observable, oldPalette, newPalette) -> {
-                if (newPalette != null )
-                {
-										controller.setPalette(newPalette);
-										renderAsync(canvas, controller);
-                    textArea.appendText(
-                        "Palette selezionata " + newPalette.getName() + "\n"
-                    );
-                }
-            }
-        );
-        paletteType.getSelectionModel().selectFirst();
-        // Crea la toolbar contenente le opzioni di configurazione.
-        ToolBar fractalOptions = new ToolBar(
-            fractalType,
-            paletteType
-        );
-		Label iterationsLabel = new Label("Iterazioni massime: ");
-		VBox iterationsBox = new VBox(5, iterationsLabel, iterationsSpinner);
-		Button applyIterationsButton = new Button("Applica iterazioni");
-		applyIterationsButton.setOnAction(e -> {
-			try {
-				iterationsSpinner.increment(0);
-				int iterations = iterationsSpinner.getValue();
-				controller.setMaxIterations(iterations);
-				renderAsync(canvas, controller);
-				textArea.appendText("Numero massimo di iterazioni aggiornato: " +
-					iterations + "\n");
-			} catch (IllegalArgumentException ex) {
-					textArea.appendText("Numero di iterazioni non valido.\n"); 
-			    }
-		});
-		iterationsBox.getChildren().add(applyIterationsButton);
-        iterationsBox.setAlignment(Pos.CENTER);
-        widthField.setMaxWidth(WIDTHFIELD_WIDTH);
-        heightField.setMaxWidth(HEIGHTFIELD_WIDTH);
-        // Crea la VBox contenenti i parametri per la gestione del frattale e il log.
-        VBox configBox = new VBox(
-            10.0,
-            iterationsBox,
-            widthField,
-            heightField,
-            applyButton,
-            exportButton,
-            resetNavigation,
-            textArea
-        );
-        configBox.setAlignment(Pos.CENTER);
-        VBox.setVgrow(configBox, Priority.SOMETIMES);
-        VBox.setVgrow(textArea, Priority.SOMETIMES);
-        // Configura il canvas e il comportamento dell'exportButton.
-        exportButton.setOnAction(e -> handleExport(canvas, textArea, primaryStage));
-        sl.setContent(canvas);
-        borderPane.setRight(configBox);
-        borderPane.setBottom(fractalOptions);
-        borderPane.setCenter(sl);     
-        Scene scene = new Scene(borderPane, WINDOW_WIDTH, WINDOW_HEIGHT);
-        primaryStage.setTitle("FractalViewer");
-        primaryStage.setScene(scene);
-        primaryStage.setMinWidth(700);
-        primaryStage.setMinHeight(500);
-        primaryStage.setResizable(true);
-				renderAsync(canvas, controller);
-        primaryStage.show();
+  private double lastMouseX;
+  private double lastMouseY;
+
+  private final Button exportButton = new Button("Esportare il frattale");
+  private final TextArea textArea = new TextArea();
+
+  /**
+   * Executor dedicato all'esecuzione dei rendering
+   * su un thread separato da quello di JavaFX.
+   */
+  private final ExecutorService renderExecutor = 
+    Executors.newSingleThreadExecutor(r -> {
+      final Thread thread = new Thread(r, "fractal-render");
+      thread.setDaemon(true);
+      return thread;
     }
+    );
 
-		/**
-		 * Executor dedicato all'esecuzione dei rendering
-		 * su un thread separato da quello di JavaFX.
-		 */
-		private final ExecutorService renderExecutor = 
-						Executors.newSingleThreadExecutor(r -> {
-							Thread thread = new Thread(r, "fractal-render");
-							thread.setDaemon(true);
-							return thread;
-						}
-		);
+  /**
+   * Ultimo task di rendering richiesto.
+   */
+  private Task<int[]> currentRenderTask;
 
-		/**
-		 * Ultimo task di rendering richiesto.
-		 */
-		private Task<int[]> currentRenderTask;
+  /** 
+   * Identificativo delle richieste di rendering.
+   * Permette di ignorare i risultati non più
+   * attuali.
+   */
+  private long renderVersion;
 
-		/** 
-		 * Identificativo delle richieste di rendering.
-		 * Permette di ignorare i risultati non più
-		 * attuali.
-		 */
-		private long renderVersion;
+  /**
+   * Configura e visualizza la finestra principale dell'applicazione.
+   * 
+   * @param primaryStage finestra principale dell'applicazione JavaFX.
+   */
+  @Override
+  public void start(final Stage primaryStage) {
+    // Inizializza i componenti per la gestione e rendering del frattale.
+    final FractalModel model = new FractalModel();
+    model.setResolution(canvasWidth, canvasHeight);
 
-    /**
-     * Esegue l'exportButton per esportare il canvas in un immagine formato PNG.
-     * @param canvas Canvas contenente il frattale
-     * @param textArea Messaggio stampato nella textArea a seconda dell'esito
-     * @param primaryStage Finestra della GUI 
-     */
-    private void handleExport(Canvas canvas, TextArea textArea, Stage primaryStage) {
-        FileChooser fileChooser = new FileChooser();
-        fileChooser.setInitialFileName("fractal.png");
-        fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("PNG", "*.png"));
-        File file = fileChooser.showSaveDialog(primaryStage);
-        if (file == null) {
-            return;
-        }
+    final FractalRenderer renderer = new FractalRenderer();
+    final FractalController controller = new FractalController(model, renderer);
 
-        // Esporta immagine visualizzata
-        WritableImage image = new WritableImage(
-            (int) canvas.getWidth(),
-            (int) canvas.getHeight()
-        );
+    // Crea il layout generale della GUI.
+    final BorderPane borderPane = new BorderPane();
 
-        canvas.snapshot(null, image);
+    // Crea il canvas con le dimensioni iniziali definite nelle costanti.
+    final Canvas canvas = new Canvas(canvasWidth, canvasHeight);
+    configureNavigation(canvas, controller);
 
-        try 
-        {
-            ImageIO.write
-            (
-                SwingFXUtils.fromFXImage(image, null),
-                "png",
-                file
+    // Crea i pulsanti delle operazioni e l'area di testo per il log.
+    final Button applyButton = new Button("Applicare la risoluzione");
+    textArea.setEditable(false);
+
+    // Crea spinner per numero di iterazioni massime.
+    final Spinner<Integer> iterationsSpinner = new Spinner<>(100, 1000, controller.getMaxIterations(), 50);
+    iterationsSpinner.setEditable(true);
+    iterationsSpinner.setPrefWidth(ITERATIONS_SPINNER_WIDTH);
+
+    // Crea il pannello di scorrimento per il canvas.
+    final ScrollPane sl = new ScrollPane();
+    final Button resetNavigation = new Button("Resetta la navigazione del frattale alla posizione iniziale");
+
+    resetNavigation.setOnAction(e -> {
+      controller.resetNavigation();
+      renderAsync(canvas, controller);
+      textArea.appendText("Posizione iniziale del frattale ripristinata.\n");
+    });
+
+    // Crea i campi per il ridimensionamento del canvas.
+    final TextField heightField = new TextField();
+    heightField.setPromptText("Inserisci l'altezza del canvas...");
+    heightField.setAlignment(Pos.CENTER);
+
+    final TextField widthField = new TextField();
+    widthField.setPromptText("Inserisci la larghezza del canvas...");
+    widthField.setAlignment(Pos.CENTER);
+
+    applyButton.setOnAction(e -> {
+      try {
+        // Legge le dimensioni inserite dall'utente.
+        final int width = Integer.parseInt(widthField.getText().trim());
+        final int height = Integer.parseInt(heightField.getText().trim());
+
+        // Aggiorna risoluzione e scala nel FractalModel attraverso il metodo 
+        // del FractalController.
+        controller.resizeVisualization(width, height);
+
+        // Aggiorna le dimensioni effettive del canvas.
+        canvas.setWidth(width);
+        canvas.setHeight(height);
+
+        // Disegna il frattale con la nuova risoluzione.
+        renderAsync(canvas, controller);
+
+        textArea.appendText(
+            "Risoluzione aggiornata: " + width + "x" + height + NEW_LINE
             );
-            textArea.appendText("Frattale esportato correttamente.\n");
-        } 
-        
-        catch (IOException ex) 
-        {
-            textArea.appendText("Errore durante l'esportazione: " + ex + "\n");
-            ex.printStackTrace();
+      } catch (final NumberFormatException ex) {
+        textArea.appendText(
+            "Inserire valori interi validi.\n"
+            );
+      } catch (final IllegalArgumentException ex) {
+        textArea.appendText(
+            "Risoluzione non valida.\n"
+            );
+      }
+    });
+
+    // Crea le opzioni disponibili per il tipo di frattale e la palette.
+    final ObservableList<String> fractals = FXCollections.observableArrayList(
+        "Mandelbrot", "Julia"
+        );
+
+    final ObservableList<ColorPalette> palettes = FXCollections.observableArrayList(
+        new GrayscalePalette(),
+        new RainbowPalette()
+        );
+
+    // Crea le ComboBox per la selezione delle opzioni.
+    final ComboBox<String> fractalType = new ComboBox<String>();
+
+    // Applichiamo la selezione del frattale all'interno della ComboBox.
+    fractalType.setItems(fractals);
+    fractalType.getSelectionModel().selectedItemProperty().addListener(
+        (observable, oldFractal, newFractal) -> {
+          if (newFractal != null) {
+            switch (newFractal) {
+              case "Mandelbrot":
+                controller.setCalculator(new MandelbrotCalculator());
+                break;
+              case "Julia":
+                controller.setCalculator(new JuliaCalculator());
+                break;
+              default:
+                return;
+            }
+            renderAsync(canvas, controller);
+          }
         }
+        );
+    // Stampa il nome del frattale quando è selezionato mediante un ascoltatore.
+    fractalType.getSelectionModel().selectedItemProperty().addListener(
+        (observable, oldFractal, newFractal) -> {
+          if (newFractal != null) {
+            textArea.appendText(
+                "Frattale selezionato " + newFractal + NEW_LINE 
+                );
+          }
+        }
+        );
+    fractalType.getSelectionModel().selectFirst();
+
+    final ComboBox<ColorPalette> paletteType = new ComboBox<ColorPalette>();
+    paletteType.setItems(palettes);
+    paletteType.setPromptText("Selezionare la palette");
+
+    // Mostra il nome della palette dall'elenco a tendina.
+    paletteType.setCellFactory(
+        list -> new javafx.scene.control.ListCell<>() {
+          @Override 
+          protected void updateItem(final ColorPalette palette, final boolean empty) {
+            super.updateItem(palette, empty);
+            setText(empty || palette == null ? null : palette.getName());
+          }
+        }
+        );
+    // Mostra il nome della palette anche quando è selezionata.
+    paletteType.setButtonCell(
+        new javafx.scene.control.ListCell<>() {
+          @Override 
+          protected void updateItem(final ColorPalette palette, final boolean empty) {
+            super.updateItem(palette, empty);
+            setText(empty || palette == null ? null : palette.getName());
+          }
+        }
+        );
+    // Ogni volta che è selezionata una palette, viene chiamato il metodo per 
+    // ridisegnare il frattale.
+    paletteType.getSelectionModel().selectedItemProperty().addListener(
+        (observable, oldPalette, newPalette) -> {
+          if (newPalette != null) {
+            controller.setPalette(newPalette);
+            renderAsync(canvas, controller);
+            textArea.appendText(
+                "Palette selezionata " + newPalette.getName() + NEW_LINE 
+                );
+          }
+        }
+        );
+    paletteType.getSelectionModel().selectFirst();
+
+    // Crea la toolbar contenente le opzioni di configurazione.
+    final ToolBar fractalOptions = new ToolBar(
+        fractalType,
+        paletteType
+        );
+
+    final Label iterationsLabel = new Label("Iterazioni massime: ");
+    final VBox iterationsBox = new VBox(5, iterationsLabel, iterationsSpinner);
+    final Button applyIterationsButton = new Button("Applica iterazioni");
+    applyIterationsButton.setOnAction(e -> {
+      try {
+        iterationsSpinner.increment(0);
+        final int iterations = iterationsSpinner.getValue();
+        controller.setMaxIterations(iterations);
+        renderAsync(canvas, controller);
+        textArea.appendText("Numero massimo di iterazioni aggiornato: " 
+            + iterations + NEW_LINE);
+      } catch (final IllegalArgumentException ex) {
+        textArea.appendText("Numero di iterazioni non valido.\n"); 
+      }
+    });
+    iterationsBox.getChildren().add(applyIterationsButton);
+    iterationsBox.setAlignment(Pos.CENTER);
+
+    widthField.setMaxWidth(WIDTHFIELD_WIDTH);
+    heightField.setMaxWidth(HEIGHTFIELD_WIDTH);
+
+    // Crea la VBox contenenti i parametri per la gestione del frattale e il log.
+    final VBox configBox = new VBox(
+        10.0,
+        iterationsBox,
+        widthField,
+        heightField,
+        applyButton,
+        exportButton,
+        resetNavigation,
+        textArea
+        );
+    configBox.setAlignment(Pos.CENTER);
+    VBox.setVgrow(configBox, Priority.SOMETIMES);
+    VBox.setVgrow(textArea, Priority.SOMETIMES);
+
+    // Configura il canvas e il comportamento dell'exportButton.
+    exportButton.setOnAction(e -> handleExport(canvas, textArea, primaryStage));
+    sl.setContent(canvas);
+
+    borderPane.setRight(configBox);
+    borderPane.setBottom(fractalOptions);
+    borderPane.setCenter(sl); 
+
+    final Scene scene = new Scene(borderPane, WINDOW_WIDTH, WINDOW_HEIGHT);
+
+    primaryStage.setTitle("FractalViewer");
+    primaryStage.setScene(scene);
+    primaryStage.setMinWidth(MIN_WINDOW_WIDTH);
+    primaryStage.setMinHeight(MIN_WINDOW_HEIGHT);
+    primaryStage.setResizable(true);
+
+    renderAsync(canvas, controller);
+
+    primaryStage.show();
+  }
+
+  /**
+   * Esegue l'exportButton per esportare il canvas in un immagine formato PNG.
+   *
+   * @param canvas Canvas contenente il frattale
+   * @param logArea Messaggio stampato nella textArea a seconda dell'esito
+   * @param primaryStage Finestra della GUI 
+   */
+  private void handleExport(final Canvas canvas, final TextArea logArea, final Stage primaryStage) {
+    final FileChooser fileChooser = new FileChooser();
+    fileChooser.setInitialFileName("fractal.png");
+    fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("PNG", "*.png"));
+    final File file = fileChooser.showSaveDialog(primaryStage);
+    if (file == null) {
+      return;
     }
 
-    /**
-     * Disegna sul canvas i pixel del frattale.
-		 *
-     * @param canvas Il Canvas contenente il frattale.
-     * @param pixels L'array dei pixel da disegnare.
-     */
-    private void renderFractal(Canvas canvas, final int[] pixels) {
-			PixelWriter writer = canvas.getGraphicsContext2D().getPixelWriter();
+    // Esporta immagine visualizzata
+    final WritableImage image = new WritableImage(
+        (int) canvas.getWidth(),
+        (int) canvas.getHeight()
+        );
 
-			int width = (int) canvas.getWidth();
-			int height = (int) canvas.getHeight();
+    canvas.snapshot(null, image);
 
-			for (int y = 0; y < height; y++) {
-				for (int x = 0; x < width; x++) {
-					writer.setArgb(x, y, pixels[y * width + x]);
-				}
-			}
+    try {
+      ImageIO.write(
+          SwingFXUtils.fromFXImage(image, null),
+          "png",
+          file
+          );
+      logArea.appendText("Frattale esportato correttamente.\n");
+    } catch (final IOException ex) {
+      logArea.appendText("Errore durante l'esportazione: " + ex + NEW_LINE);
+      ex.printStackTrace();
+    }
+  }
+
+  /**
+   * Disegna sul canvas i pixel del frattale.
+   *
+   * @param canvas Il Canvas contenente il frattale.
+   * @param pixels L'array dei pixel da disegnare.
+   */
+  private void renderFractal(final Canvas canvas, final int[] pixels) {
+    final PixelWriter writer = canvas.getGraphicsContext2D().getPixelWriter();
+
+    final int width = (int) canvas.getWidth();
+    final int height = (int) canvas.getHeight();
+
+    for (int y = 0; y < height; y++) {
+      for (int x = 0; x < width; x++) {
+        writer.setArgb(x, y, pixels[y * width + x]);
+      }
+    }
+  }
+
+  /**
+   * Esegue il rendering del frattale in background,
+   * evitando di bloccare la GUI JavaFX.
+   * Il canvas viene aggiornato soltanto quando termina
+   * la richiesta di rendering più recente.
+   *
+   * @param canvas Il canvas su cui disegnare il frattale.
+   * @param controller Il controller della visualizzazione.
+   */
+  private void renderAsync(final Canvas canvas, final FractalController controller) {
+    // Assegna un ID alla nuova richiesta.
+    final long version = ++renderVersion;
+
+    // Disabilita l'esportazione durante il calcolo.
+    exportButton.setDisable(true);
+
+    // Richiede l'annullamento del task precedente.
+    if (currentRenderTask != null) {
+      currentRenderTask.cancel(true);
     }
 
-		/**
-		 * Esegue il rendering del frattale in background,
-		 * evitando di bloccare la GUI JavaFX.
-		 * Il canvas viene aggiornato soltanto quando termina
-		 * la richiesta di rendering più recente.
-		 *
-		 * @param canvas Il canvas su cui disegnare il frattale.
-		 * @param controller Il controller della visualizzazione.
-		 */
-		private void renderAsync(final Canvas canvas, final FractalController controller) {
-			// Assegna un ID alla nuova richiesta.
-			final long version = ++renderVersion;
+    // Ottiene i parametri correnti sul thread JavaFX.
+    final Supplier<int[]> operation = controller.prepareRender();
 
-			// Disabilita l'esportazione durante il calcolo.
-			exportButton.setDisable(true);
+    // Definisce l'operazione da eseguire in background.
+    final Task<int[]> task = new Task<>() {
+      @Override
+      protected int[] call() {
+        return operation.get();
+      }
+    };
 
-			// Richiede l'annullamento del task precedente.
-			if (currentRenderTask != null) {
-				currentRenderTask.cancel(true);
-			}
+    currentRenderTask = task;
 
-			// Ottiene i parametri correnti sul thread JavaFX.
-			final Supplier<int[]> operation = controller.prepareRender();
+    // Aggiorna il canvas sul thread JavaFX
+    // soltanto se il risultato è ancora attuale.
+    task.setOnSucceeded(event -> {
+      if (version == renderVersion) {
+        renderFractal(canvas, task.getValue());
+        // Riabilitiamo l'esportazione, ora dell'immagine aggiornata.
+        exportButton.setDisable(false);
+      }
+    });
 
-			// Definisce l'operazione da eseguire in background.
-			Task<int[]> task = new Task<>() {
-				@Override
-				protected int[] call() {
-					return operation.get();
-				}
-			};
+    // Segnala eventuali errori della richiesta corrente.
+    task.setOnFailed(event -> {
+      if (version == renderVersion) {
+        textArea.appendText(
+            "Errore durante il rendering del frattale.\n"
+            );
+        task.getException().printStackTrace();
+      }
+    });
 
-			currentRenderTask = task;
+    // Inserisce il task nell'executor.
+    renderExecutor.execute(task);
+  }
 
-			// Aggiorna il canvas sul thread JavaFX
-			// soltanto se il risultato è ancora attuale.
-			task.setOnSucceeded(event -> {
-				if (version == renderVersion) {
-					renderFractal(canvas, task.getValue());
-					// Riabilitiamo l'esportazione, ora dell'immagine aggiornata.
-					exportButton.setDisable(false);
-				}
-			});
+  /**
+   * Richiede la terminazione dei task di rendering
+   * durante la chiusura del programma.
+   * Il metodo viene richiamato automaticamente da JavaFX
+   * alla chiusura del programma.
+   */
+  @Override
+  public void stop() {
+    if (currentRenderTask != null) {
+      currentRenderTask.cancel(true);
+    }
 
-			// Segnala eventuali errori della richiesta corrente.
-			task.setOnFailed(event -> {
-				if (version == renderVersion) {
-					textArea.appendText(
-							"Errore durante il rendering del frattale.\n"
-					);
-					task.getException().printStackTrace();
-				}
-			});
-			
-			// Inserisce il task nell'executor.
-			renderExecutor.execute(task);
-		}
+    renderExecutor.shutdownNow();
+  }
 
-		/**
-		 * Richiede la terminazione dei task di rendering
-		 * durante la chiusura del programma.
-		 * Il metodo viene richiamato automaticamente da JavaFX
-		 * alla chiusura del programma.
-		 */
-		@Override
-		public void stop() {
-			if (currentRenderTask != null) {
-				currentRenderTask.cancel(true);
-			}
+  /**
+   * Configura gli eventi del mouse
+   * relativi alla navigazione del frattale.
+   *
+   * @param canvas Il canvas della visualizzazione del frattale.
+   * @param controller Il controller della visualizzazione.
+   */
+  private void configureNavigation(final Canvas canvas, final FractalController controller) {
+    // Salva la posizione iniziale del puntatore.
+    canvas.setOnMousePressed(event -> {
+      if (event.getButton() == MouseButton.PRIMARY) {
+        lastMouseX = event.getX();
+        lastMouseY = event.getY();
+      }
+    });
+    // Aggiorna la posizione del frattale durante il trascinamento.
+    canvas.setOnMouseDragged(event -> {
+      if (event.isPrimaryButtonDown()) {
+        final double deltaX = event.getX() - lastMouseX;
+        final double deltaY = event.getY() - lastMouseY;
 
-			renderExecutor.shutdownNow();
-		}
+        controller.pan(deltaX, deltaY);
 
-		/**
-		 * Configura gli eventi del mouse
-		 * relativi alla navigazione del frattale.
-		 *
-		 * @param canvas Il canvas della visualizzazione del frattale.
-		 * @param controller Il controller della visualizzazione.
-		 */
-		private void configureNavigation(final Canvas canvas, final FractalController controller) {
-			// Salva la posizione iniziale del puntatore.
-			canvas.setOnMousePressed(event -> {
-				if (event.getButton() == MouseButton.PRIMARY) {
-					lastMouseX = event.getX();
-					lastMouseY = event.getY();
-				}
-			});
-			// Aggiorna la posizione del frattale durante il trascinamento.
-			canvas.setOnMouseDragged(event -> {
-				if (event.isPrimaryButtonDown()) {
-					double deltaX = event.getX() - lastMouseX;
-					double deltaY = event.getY() - lastMouseY;
+        lastMouseX = event.getX();
+        lastMouseY = event.getY();
 
-					controller.pan(deltaX, deltaY);
+        renderAsync(canvas, controller);
+      }
+    });
+    // Aggiorna lo zoom attraverso la rotellina del mouse.
+    canvas.setOnScroll(event -> {
+      if (event.getDeltaY() != 0) {
+        final double factor = event.getDeltaY() > 0 
+          ? ZOOM_FACTOR
+          : 1.0 / ZOOM_FACTOR;
+        controller.zoom(factor);
 
-					lastMouseX = event.getX();
-					lastMouseY = event.getY();
-
-					renderAsync(canvas, controller);
-				}
-			});
-			// Aggiorna lo zoom attraverso la rotellina del mouse.
-			canvas.setOnScroll(event -> {
-				if (event.getDeltaY() != 0) {
-					double factor = event.getDeltaY() > 0 
-													? ZOOM_FACTOR
-													: 1.0 / ZOOM_FACTOR;
-					controller.zoom(factor);
-
-					renderAsync(canvas, controller);
-					event.consume();
-				}
-			});
-		}
+        renderAsync(canvas, controller);
+        event.consume();
+      }
+    });
+  }
 }
