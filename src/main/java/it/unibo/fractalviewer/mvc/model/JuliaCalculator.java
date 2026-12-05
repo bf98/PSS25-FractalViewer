@@ -22,7 +22,7 @@ public final class JuliaCalculator implements FractalCalculator {
     private static final double DEFAULT_C_REAL = -0.7;
 
     /** Parte immaginaria predefinita della costante complessa c. */
-    private static final double DEFAULT_C_IMAGINARY = 0.27015;
+    private static final double DEFAULT_C_IMAGINARY = 0.270_15;
 
     /** Componente reale della costante complessa c. */
     private final double cReal;
