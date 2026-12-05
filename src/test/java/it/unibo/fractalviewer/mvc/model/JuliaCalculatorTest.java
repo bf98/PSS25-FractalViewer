@@ -1,4 +1,3 @@
-
 package it.unibo.fractalviewer.mvc.model;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -6,16 +5,34 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.junit.jupiter.api.Test;
 
+/**
+ * Test della classe JuliaCalculator.
+ *
+ * <p>
+ * Verifica il corretto funzionamento dell'algoritmo
+ * di calcolo dell'insieme di Julia.
+ */
 public class JuliaCalculatorTest {
 
-    private final FractalCalculator calculator = new JuliaCalculator(0.0, 0.0);
+    /** Numero massimo di iterazioni utilizzato nei test. */
+    private static final int MAX_ITERATIONS = 100;
+
+    /** Numero ridotto di iterazioni utilizzato nel test specifico. */
+    private static final int SMALL_ITERATION_LIMIT = 5;
+
+    /** Calcolatore di Julia utilizzato nei test. */
+    private final FractalCalculator calculator =
+            new JuliaCalculator(0.0, 0.0);
 
     /**
      * Verifica che l'origine non superi il raggio di fuga.
      */
     @Test
     void testOrigin() {
-        assertEquals(100, calculator.calculate(0.0, 0.0, 100));
+        assertEquals(
+                MAX_ITERATIONS,
+                calculator.calculate(0.0, 0.0, MAX_ITERATIONS)
+        );
     }
 
     /**
@@ -24,7 +41,10 @@ public class JuliaCalculatorTest {
      */
     @Test
     void testInternalPoint() {
-        assertEquals(100, calculator.calculate(-1.0, 0.0, 100));
+        assertEquals(
+                MAX_ITERATIONS,
+                calculator.calculate(-1.0, 0.0, MAX_ITERATIONS)
+        );
     }
 
     /**
@@ -33,7 +53,10 @@ public class JuliaCalculatorTest {
      */
     @Test
     void testExternalPoint() {
-        assertEquals(1, calculator.calculate(3.0, 3.0, 100));
+        assertEquals(
+                1,
+                calculator.calculate(3.0, 3.0, MAX_ITERATIONS)
+        );
     }
 
     /**
@@ -42,7 +65,14 @@ public class JuliaCalculatorTest {
      */
     @Test
     void testMaxIterations() {
-        assertEquals(5, calculator.calculate(0.0, 0.0, 5));
+        assertEquals(
+                SMALL_ITERATION_LIMIT,
+                calculator.calculate(
+                        0.0,
+                        0.0,
+                        SMALL_ITERATION_LIMIT
+                )
+        );
     }
 
     /**
@@ -51,20 +81,34 @@ public class JuliaCalculatorTest {
      */
     @Test
     void testInvalidIterations() {
-        assertThrows(IllegalArgumentException.class,
-                () -> calculator.calculate(0.0, 0.0, 0));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> calculator.calculate(0.0, 0.0, 0)
+        );
     }
 
     /**
-     * Verifica che coordinate non finite (come NaN e infinito)
+     * Verifica che coordinate non finite, come NaN e infinito,
      * generino un'eccezione.
      */
     @Test
     void testInvalidCoordinates() {
-        assertThrows(IllegalArgumentException.class,
-                () -> calculator.calculate(Double.NaN, 0.0, 100));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> calculator.calculate(
+                        Double.NaN,
+                        0.0,
+                        MAX_ITERATIONS
+                )
+        );
 
-        assertThrows(IllegalArgumentException.class,
-                () -> calculator.calculate(0.0, Double.POSITIVE_INFINITY, 100));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> calculator.calculate(
+                        0.0,
+                        Double.POSITIVE_INFINITY,
+                        MAX_ITERATIONS
+                )
+        );
     }
 }
