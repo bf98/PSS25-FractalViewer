@@ -373,7 +373,7 @@ class FractalControllerTest {
 
     // newScale = scale * max(width / newWidth, height / newHeight)
     // newScale = 0.005 * max(640 / 1280, 480 / 960) == 0.0025
-    final double newScale = scale * Math.max(640 / 1280, 480 / 960);
+    final double newScale = scale * Math.max(640.0 / 1280.0, 480.0 / 960.0);
     assertEquals(newScale, model.getScale());
   }
 
