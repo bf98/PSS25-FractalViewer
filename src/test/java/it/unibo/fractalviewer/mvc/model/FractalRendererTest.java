@@ -134,7 +134,8 @@ class FractalRendererTest {
 
         final FractalCalculator testCalculator =
                 (real, imaginary, maxIterations) -> {
-                    final int position = index[0]++;
+                    final int position = index[0];
+                    index[0]++;
 
                     assertTrue(position < expected.length);
                     assertEquals(expected[position][0], real, DELTA);
