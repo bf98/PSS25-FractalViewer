@@ -47,10 +47,16 @@ import javafx.stage.Stage;
 import javafx.scene.image.PixelWriter;
 import javafx.scene.input.MouseButton;
 
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
 /**
  * Implementa la GUI dell'applicazione FractalViewer utilizzando JavaFX.
  */
 public final class JFXFractalAppGUI extends Application {
+  /** Logger della GUI. */
+  private static final Logger LOGGER = Logger.getLogger(JFXFractalAppGUI.class.getName());
+
   /** Larghezza iniziale del canvas, in pixel. */
   private static final int BASE_CANVAS_WIDTH = 640;
 
@@ -83,12 +89,6 @@ public final class JFXFractalAppGUI extends Application {
 
   /** Altezza minima della finestra, in pixel. */
   private static final double MIN_WINDOW_HEIGHT = 500.0;
-
-  /** Larghezza variabile del canvas, in pixel. */
-  private int canvasWidth = BASE_CANVAS_WIDTH;
-
-  /** Altezza variabile del canvas, in pixel. */
-  private int canvasHeight = BASE_CANVAS_HEIGHT;
 
   private double lastMouseX;
   private double lastMouseY;
@@ -129,7 +129,7 @@ public final class JFXFractalAppGUI extends Application {
   public void start(final Stage primaryStage) {
     // Inizializza i componenti per la gestione e rendering del frattale.
     final FractalModel model = new FractalModel();
-    model.setResolution(canvasWidth, canvasHeight);
+    model.setResolution(BASE_CANVAS_WIDTH, BASE_CANVAS_HEIGHT);
 
     final FractalRenderer renderer = new FractalRenderer();
     final FractalController controller = new FractalController(model, renderer);
@@ -138,7 +138,7 @@ public final class JFXFractalAppGUI extends Application {
     final BorderPane borderPane = new BorderPane();
 
     // Crea il canvas con le dimensioni iniziali definite nelle costanti.
-    final Canvas canvas = new Canvas(canvasWidth, canvasHeight);
+    final Canvas canvas = new Canvas(BASE_CANVAS_WIDTH, BASE_CANVAS_HEIGHT);
     configureNavigation(canvas, controller);
 
     // Crea i pulsanti delle operazioni e l'area di testo per il log.
@@ -211,7 +211,7 @@ public final class JFXFractalAppGUI extends Application {
         );
 
     // Crea le ComboBox per la selezione delle opzioni.
-    final ComboBox<String> fractalType = new ComboBox<String>();
+    final ComboBox<String> fractalType = new ComboBox<>();
 
     // Applichiamo la selezione del frattale all'interno della ComboBox.
     fractalType.setItems(fractals);
@@ -244,7 +244,7 @@ public final class JFXFractalAppGUI extends Application {
         );
     fractalType.getSelectionModel().selectFirst();
 
-    final ComboBox<ColorPalette> paletteType = new ComboBox<ColorPalette>();
+    final ComboBox<ColorPalette> paletteType = new ComboBox<>();
     paletteType.setItems(palettes);
     paletteType.setPromptText("Selezionare la palette");
 
@@ -379,7 +379,7 @@ public final class JFXFractalAppGUI extends Application {
       logArea.appendText("Frattale esportato correttamente.\n");
     } catch (final IOException ex) {
       logArea.appendText("Errore durante l'esportazione: " + ex + NEW_LINE);
-      ex.printStackTrace();
+      LOGGER.log(Level.SEVERE, "Errore durante l'esportazione.", ex);
     }
   }
 
@@ -413,7 +413,8 @@ public final class JFXFractalAppGUI extends Application {
    */
   private void renderAsync(final Canvas canvas, final FractalController controller) {
     // Assegna un ID alla nuova richiesta.
-    final long version = ++renderVersion;
+    renderVersion++;
+    final long version = renderVersion;
 
     // Disabilita l'esportazione durante il calcolo.
     exportButton.setDisable(true);
@@ -452,7 +453,11 @@ public final class JFXFractalAppGUI extends Application {
         textArea.appendText(
             "Errore durante il rendering del frattale.\n"
             );
-        task.getException().printStackTrace();
+        LOGGER.log(
+            Level.SEVERE,
+            "Errore durante il rendering.",
+            task.getException()
+        );
       }
     });
 
