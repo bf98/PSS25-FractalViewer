@@ -134,13 +134,13 @@ public final class FractalController {
    * @throws IllegalArgumentException Se i parametri non sono validi.
    */
   public void resizeVisualization(final int width, final int height) {
-    final int oldWidth = model.getWidth();
-    final int oldHeight = model.getHeight();
-    final double oldScale = model.getScale();
-
     if (width <= 0 || height <= 0) {
       throw new IllegalArgumentException("La risoluzione deve essere positiva.");
     }
+
+    final int oldWidth = model.getWidth();
+    final int oldHeight = model.getHeight();
+    final double oldScale = model.getScale();
 
     final double widthRatio = (double) oldWidth / width;
     final double heightRatio = (double) oldHeight / height;
