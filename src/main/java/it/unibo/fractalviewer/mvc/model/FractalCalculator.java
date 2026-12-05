@@ -6,6 +6,7 @@ package it.unibo.fractalviewer.mvc.model;
  * iterazioni associate a un punto del piano complesso, seguendo 
  * le regole del frattale implementato.
  */
+@FunctionalInterface
 public interface FractalCalculator {
 
   /**
